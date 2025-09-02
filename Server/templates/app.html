@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bangalore Home Price Prediction</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f4f4f9;
+            text-align: center;
+        }
+        form {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            display: inline-block;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        input, select {
+            margin: 10px;
+            padding: 10px;
+            width: 200px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #0077cc;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #005fa3;
+        }
+        h2 {
+            margin-top: 20px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>Bangalore Home Price Prediction</h1>
+
+    <form action="/predict_home_price" method="post">
+        <input type="text" name="total_sqft" placeholder="Total Square Feet" required><br>
+        <input type="number" name="bhk" placeholder="BHK (1-5)" required><br>
+        <input type="number" name="bath" placeholder="Bathrooms (1-5)" required><br>
+
+        <select name="location" required>
+            <option value="">-- Select Location --</option>
+            {% for loc in locations %}
+                <option value="{{loc}}">{{loc}}</option>
+            {% endfor %}
+        </select><br>
+
+        <button type="submit">Predict Price</button>
+    </form>
+
+    {% if result %}
+        <h2>{{ result }}</h2>
+    {% endif %}
+</body>
+</html>

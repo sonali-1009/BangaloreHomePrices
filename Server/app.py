@@ -2,7 +2,7 @@ import pickle
 import json
 import numpy as np
 import os
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, render_template
 import logging
 
 # Set up logging
@@ -60,24 +60,12 @@ def load_saved_artifacts():
 
 # ================== Flask App ==================
 
-# Updated paths to simpler structure
 app = Flask(__name__, template_folder='templates', static_folder='static')
 
 @app.route('/')
 def home():
     logger.debug("Serving home page")
-    return render_template('app.html')
-
-@app.route('/get_location_names', methods=['GET'])
-def location_names():
-    logger.debug("Received request for /get_location_names")
-    if __locations is None:
-        logger.error("Locations not loaded")
-        return jsonify({"error": "Locations not loaded. Check server configuration."}), 500
-    response = jsonify({'locations': get_location_names()})
-    response.headers.add('Access-Control-Allow-Origin', '*')
-    logger.debug("Sending locations response")
-    return response
+    return render_template('app.html', result=None, locations=get_location_names())
 
 @app.route('/predict_home_price', methods=['POST'])
 def predict_home_price():
@@ -90,32 +78,20 @@ def predict_home_price():
 
         # Input validation
         if total_sqft < 500 or total_sqft > 10000:
-            logger.warning(f"Invalid total_sqft: {total_sqft}")
-            return jsonify({"error": "Square footage must be between 500 and 10,000"}), 400
+            return render_template('app.html', result="❌ Square footage must be between 500 and 10,000", locations=get_location_names())
         if bhk < 1 or bhk > 5:
-            logger.warning(f"Invalid BHK: {bhk}")
-            return jsonify({"error": "BHK must be between 1 and 5"}), 400
+            return render_template('app.html', result="❌ BHK must be between 1 and 5", locations=get_location_names())
         if bath < 1 or bath > 5:
-            logger.warning(f"Invalid bathrooms: {bath}")
-            return jsonify({"error": "Bathrooms must be between 1 and 5"}), 400
+            return render_template('app.html', result="❌ Bathrooms must be between 1 and 5", locations=get_location_names())
         if location.lower() not in [loc.lower() for loc in __locations]:
-            logger.warning(f"Invalid location: {location}")
-            return jsonify({"error": f"Invalid location. Choose from: {', '.join(__locations)}"}), 400
-    except (ValueError, TypeError, KeyError) as e:
+            return render_template('app.html', result=f"❌ Invalid location. Choose from: {', '.join(__locations)}", locations=get_location_names())
+
+        estimated_price = get_estimated_price(location, total_sqft, bhk, bath)
+        return render_template('app.html', result=f"✅ Estimated Price: {estimated_price} Lakhs", locations=get_location_names())
+
+    except Exception as e:
         logger.error(f"Invalid input: {str(e)}")
-        return jsonify({"error": "Invalid input. Please check all fields."}), 400
-
-    estimated_price = get_estimated_price(location, total_sqft, bhk, bath)
-    response = jsonify({'estimated_price': estimated_price})
-    response.headers.add('Access-Control-Allow-Origin', '*')
-    logger.debug(f"Sending estimated price: {estimated_price}")
-    return response
-
-# Optional: Add a route to debug static file serving
-@app.route('/debug_static')
-def debug_static():
-    static_files = os.listdir(app.static_folder)
-    return jsonify({"static_files": static_files, "static_folder": app.static_folder})
+        return render_template('app.html', result="❌ Invalid input. Please check all fields.", locations=get_location_names())
 
 # ================== Run Server ==================
 
